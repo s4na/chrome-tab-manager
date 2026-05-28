@@ -1,14 +1,12 @@
 const WARNING_THRESHOLD = 50;
 const NOTIFICATION_ID = "tab-count-warning";
 const WARNED_FLAG_KEY = "hasWarned";
-const REFRESH_DEBOUNCE_MS = 200;
 
 let hasWarnedPromise = null;
-let refreshTimer = null;
 
 function getHasWarned() {
   if (!hasWarnedPromise) {
-    hasWarnedPromise = chrome.storage.session
+    hasWarnedPromise = chrome.storage.local
       .get(WARNED_FLAG_KEY)
       .then((r) => r[WARNED_FLAG_KEY] ?? false);
   }
@@ -17,7 +15,7 @@ function getHasWarned() {
 
 function setHasWarned(v) {
   hasWarnedPromise = Promise.resolve(v);
-  return chrome.storage.session.set({ [WARNED_FLAG_KEY]: v });
+  return chrome.storage.local.set({ [WARNED_FLAG_KEY]: v });
 }
 
 async function updateBadge(count) {
@@ -52,15 +50,7 @@ async function refresh() {
   await maybeNotify(count);
 }
 
-function scheduleRefresh() {
-  if (refreshTimer) return;
-  refreshTimer = setTimeout(() => {
-    refreshTimer = null;
-    refresh();
-  }, REFRESH_DEBOUNCE_MS);
-}
-
 chrome.runtime.onInstalled.addListener(refresh);
 chrome.runtime.onStartup.addListener(refresh);
-chrome.tabs.onCreated.addListener(scheduleRefresh);
-chrome.tabs.onRemoved.addListener(scheduleRefresh);
+chrome.tabs.onCreated.addListener(refresh);
+chrome.tabs.onRemoved.addListener(refresh);
