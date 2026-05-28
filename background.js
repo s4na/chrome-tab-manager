@@ -30,7 +30,7 @@ async function maybeNotify(count) {
   const hasWarned = await getHasWarned();
   if (count >= WARNING_THRESHOLD) {
     if (!hasWarned) {
-      chrome.notifications.create(NOTIFICATION_ID, {
+      await chrome.notifications.create(NOTIFICATION_ID, {
         type: "basic",
         iconUrl: "icon.png",
         title: "タブが開きすぎです",
