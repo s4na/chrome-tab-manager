@@ -3,21 +3,21 @@ const NOTIFICATION_ID = "tab-count-warning";
 const WARNED_FLAG_KEY = "hasWarned";
 const REFRESH_DEBOUNCE_MS = 200;
 
-let hasWarnedCache = null;
+let hasWarnedPromise = null;
 let refreshTimer = null;
 
-async function getHasWarned() {
-  if (hasWarnedCache === null) {
-    const { [WARNED_FLAG_KEY]: v = false } =
-      await chrome.storage.session.get(WARNED_FLAG_KEY);
-    hasWarnedCache = v;
+function getHasWarned() {
+  if (!hasWarnedPromise) {
+    hasWarnedPromise = chrome.storage.session
+      .get(WARNED_FLAG_KEY)
+      .then((r) => r[WARNED_FLAG_KEY] ?? false);
   }
-  return hasWarnedCache;
+  return hasWarnedPromise;
 }
 
-async function setHasWarned(v) {
-  hasWarnedCache = v;
-  await chrome.storage.session.set({ [WARNED_FLAG_KEY]: v });
+function setHasWarned(v) {
+  hasWarnedPromise = Promise.resolve(v);
+  return chrome.storage.session.set({ [WARNED_FLAG_KEY]: v });
 }
 
 async function updateBadge(count) {

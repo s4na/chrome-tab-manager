@@ -3,7 +3,7 @@
   "name": "Tab Count Warning",
   "version": "1.0.0",
   "description": "タブの合計枚数を監視し、しきい値以上になったら警告します。",
-  "permissions": ["tabs", "notifications", "storage"],
+  "permissions": ["notifications", "storage"],
   "background": {
     "service_worker": "background.js"
   },
