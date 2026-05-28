@@ -1,10 +1,23 @@
 const WARNING_THRESHOLD = 50;
 const NOTIFICATION_ID = "tab-count-warning";
 const WARNED_FLAG_KEY = "hasWarned";
+const REFRESH_DEBOUNCE_MS = 200;
 
-async function countAllTabs() {
-  const tabs = await chrome.tabs.query({});
-  return tabs.length;
+let hasWarnedCache = null;
+let refreshTimer = null;
+
+async function getHasWarned() {
+  if (hasWarnedCache === null) {
+    const { [WARNED_FLAG_KEY]: v = false } =
+      await chrome.storage.session.get(WARNED_FLAG_KEY);
+    hasWarnedCache = v;
+  }
+  return hasWarnedCache;
+}
+
+async function setHasWarned(v) {
+  hasWarnedCache = v;
+  await chrome.storage.session.set({ [WARNED_FLAG_KEY]: v });
 }
 
 async function updateBadge(count) {
@@ -15,9 +28,7 @@ async function updateBadge(count) {
 }
 
 async function maybeNotify(count) {
-  const { [WARNED_FLAG_KEY]: hasWarned = false } =
-    await chrome.storage.session.get(WARNED_FLAG_KEY);
-
+  const hasWarned = await getHasWarned();
   if (count >= WARNING_THRESHOLD) {
     if (!hasWarned) {
       chrome.notifications.create(NOTIFICATION_ID, {
@@ -27,22 +38,29 @@ async function maybeNotify(count) {
         message: `現在 ${count} 個のタブが開いています (しきい値: ${WARNING_THRESHOLD})。整理してください。`,
         priority: 2,
       });
-      await chrome.storage.session.set({ [WARNED_FLAG_KEY]: true });
+      await setHasWarned(true);
     }
   } else if (hasWarned) {
-    await chrome.storage.session.set({ [WARNED_FLAG_KEY]: false });
+    await setHasWarned(false);
   }
 }
 
 async function refresh() {
-  const count = await countAllTabs();
+  const tabs = await chrome.tabs.query({});
+  const count = tabs.length;
   await updateBadge(count);
   await maybeNotify(count);
 }
 
+function scheduleRefresh() {
+  if (refreshTimer) return;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    refresh();
+  }, REFRESH_DEBOUNCE_MS);
+}
+
 chrome.runtime.onInstalled.addListener(refresh);
 chrome.runtime.onStartup.addListener(refresh);
-chrome.tabs.onCreated.addListener(refresh);
-chrome.tabs.onRemoved.addListener(refresh);
-chrome.windows.onCreated.addListener(refresh);
-chrome.windows.onRemoved.addListener(refresh);
+chrome.tabs.onCreated.addListener(scheduleRefresh);
+chrome.tabs.onRemoved.addListener(scheduleRefresh);
