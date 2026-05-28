@@ -3,6 +3,7 @@ const NOTIFICATION_ID = "tab-count-warning";
 const WARNED_FLAG_KEY = "hasWarned";
 
 let hasWarnedPromise = null;
+let refreshQueue = Promise.resolve();
 
 function getHasWarned() {
   if (!hasWarnedPromise) {
@@ -50,7 +51,13 @@ async function refresh() {
   await maybeNotify(count);
 }
 
-chrome.runtime.onInstalled.addListener(refresh);
-chrome.runtime.onStartup.addListener(refresh);
-chrome.tabs.onCreated.addListener(refresh);
-chrome.tabs.onRemoved.addListener(refresh);
+function requestRefresh() {
+  const nextRefresh = refreshQueue.catch(() => {}).then(refresh);
+  refreshQueue = nextRefresh.catch(() => {});
+  return nextRefresh;
+}
+
+chrome.runtime.onInstalled.addListener(requestRefresh);
+chrome.runtime.onStartup.addListener(requestRefresh);
+chrome.tabs.onCreated.addListener(requestRefresh);
+chrome.tabs.onRemoved.addListener(requestRefresh);
