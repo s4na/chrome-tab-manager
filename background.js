@@ -26,17 +26,34 @@ async function updateBadge(count) {
   await chrome.action.setBadgeBackgroundColor({ color });
 }
 
-async function maybeNotify(count) {
-  const hasWarned = await getHasWarned();
-  if (count >= WARNING_THRESHOLD) {
-    if (!hasWarned) {
-      await chrome.notifications.create(NOTIFICATION_ID, {
+function createWarningNotification(count) {
+  return new Promise((resolve, reject) => {
+    chrome.notifications.create(
+      NOTIFICATION_ID,
+      {
         type: "basic",
         iconUrl: "icon.png",
         title: "タブが開きすぎです",
         message: `現在 ${count} 個のタブが開いています (しきい値: ${WARNING_THRESHOLD})。整理してください。`,
         priority: 2,
-      });
+      },
+      () => {
+        const error = chrome.runtime.lastError;
+        if (error) {
+          reject(new Error(error.message));
+        } else {
+          resolve();
+        }
+      },
+    );
+  });
+}
+
+async function maybeNotify(count) {
+  const hasWarned = await getHasWarned();
+  if (count >= WARNING_THRESHOLD) {
+    if (!hasWarned) {
+      await createWarningNotification(count);
       await setHasWarned(true);
     }
   } else if (hasWarned) {
