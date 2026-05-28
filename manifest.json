@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Count Warning",
+  "version": "1.0.0",
+  "description": "タブの合計枚数を監視し、しきい値以上になったら警告します。",
+  "permissions": ["notifications", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Tab Count Warning",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "128": "icon.png"
+    }
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}
